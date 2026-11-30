@@ -1,0 +1,40 @@
+﻿services:
+  db:
+    image: mysql:8.0
+    container_name: safenotes-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-kult}
+    ports:
+      - "3307:3306"
+    volumes:
+      - safenotes_db_data:/var/lib/mysql
+      - ./script_safe_notes.sql:/docker-entrypoint-initdb.d/init.sql
+
+  backend:
+    build:
+      context: ./safenotes-api extraido/safenotes-api
+    container_name: safenotes-backend
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/${DB_NAME:-kult}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-root}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./safenotes-frontend
+    container_name: safenotes-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  safenotes_db_data:

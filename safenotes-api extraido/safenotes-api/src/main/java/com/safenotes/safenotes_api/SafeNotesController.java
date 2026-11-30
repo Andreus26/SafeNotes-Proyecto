@@ -1,4 +1,5 @@
 package com.safenotes.safenotes_api;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -47,11 +48,11 @@ public class SafeNotesController {
         return respuesta;
     }
 
- @GetMapping("/notas")
-    public List listarNotas() {
-        return new ArrayList(notas.values());
+    @GetMapping("/notas")
+    public List<Map<String, Object>> listarNotas() {
+        return new ArrayList<>(notas.values());
     }
-    
+
     @GetMapping("/notas/{id}")
     public ResponseEntity<Object> obtenerNotaPorId(@PathVariable Long id) {
         Map<String, Object> nota = notas.get(id);

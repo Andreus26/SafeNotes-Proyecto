@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import ListaNotas from "./components/ListaNotas";
 import "./App.css";
 
-const API_URL = "http://localhost:8080/api/notas";
+const API_URL = "/api/notas";
 
 function obtenerIdNota(nota) {
   return nota?.id ?? nota?.nota?.id;
@@ -97,7 +97,7 @@ export default function App() {
   }
 
   async function editarNota(idNota, datosActualizados) {
-    if (!idNota) return;
+    if (!idNota) return false;
 
     const textoLimpio = String(datosActualizados?.texto ?? "").trim();
     if (!textoLimpio) {
@@ -123,35 +123,7 @@ export default function App() {
         throw new Error(`Error HTTP ${respuesta.status}`);
       }
 
-      let actualizadaServidor = null;
-      try {
-        actualizadaServidor = await respuesta.json();
-      } catch {
-        actualizadaServidor = null;
-      }
-
-      setNotas((prev) =>
-        prev.map((nota) => {
-          const actualId = obtenerIdNota(nota);
-          if (actualId !== idNota) return nota;
-
-          const base = extraerDatosNota(nota);
-          const merged = {
-            ...base,
-            ...cuerpoPeticion,
-            ...(actualizadaServidor && typeof actualizadaServidor === "object"
-              ? extraerDatosNota(actualizadaServidor)
-              : {}),
-            id: actualId,
-          };
-
-          if (nota?.nota && typeof nota.nota === "object") {
-            return { ...nota, nota: merged };
-          }
-          return merged;
-        })
-      );
-
+      await cargarNotas();
       setMensaje(`Nota #${idNota} actualizada correctamente.`);
       return true;
     } catch (err) {
@@ -173,9 +145,7 @@ export default function App() {
         throw new Error(`Error HTTP ${respuesta.status}`);
       }
 
-      setNotas((prev) =>
-        prev.filter((nota) => obtenerIdNota(nota) !== idNota)
-      );
+      await cargarNotas();
       setMensaje(`Nota #${idNota} eliminada.`);
     } catch (err) {
       setMensaje("No se pudo eliminar la nota: " + err.message);
@@ -203,6 +173,8 @@ export default function App() {
     const cumpleImportante = !soloImportantes || Boolean(datos?.importante);
     return cumpleTexto && cumpleImportante;
   });
+
+  const totalMostradas = cargando ? "..." : notasFiltradas.length;
 
   return (
     <div className="app-container">
@@ -264,7 +236,7 @@ export default function App() {
         </section>
 
         <section className="card-panel">
-          <h2>Notas ({notasFiltradas.length})</h2>
+          <h2>Notas ({totalMostradas})</h2>
 
           <div className="filter-bar">
             <input
