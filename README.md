@@ -1,23 +1,18 @@
 # Safe Notes - Proyecto Full-Stack
 
-Aplicación de gestión de notas con frontend en **React + Vite** conectado a una API REST en **Spring Boot** (`/api/notas`).
+Aplicación de gestión de notas con frontend en React + Vite (servido con Nginx) conectada a una API REST en Spring Boot (`/api/notas`) y persistencia en MySQL 8.0, orquestada con Docker Compose.
 
-Estructura del repositorio:
+## Estructura del repositorio
 
-* **`safenotes-frontend/`**: Interfaz web desarrollada en React + Vite con componentes modulares (`App`, `ListaNotas`, `TarjetaNota`) y consumo de la API REST mediante `fetch`, `useState` y `useEffect`.
-* **`safenotes-api extraido/`**: Backend en Spring Boot que expone los endpoints en `/api/notas` con manejo de CORS y operaciones CRUD.
-* **`evidencia-interfaz-inicial/`**: Evidencia de la interfaz estática inicial (HTML, CSS y JavaScript con almacenamiento local en el navegador), separada para mantener el historial sin mezclarla con la versión actual.
-* **`script_safe_notes.sql` y `DIAGRAMA NOTAS DE SEGURIDAD FINALES.PNG`**: Script SQL y diagrama del modelo/seguridad del proyecto.
+- `safenotes-frontend/`: Interfaz web desarrollada en React + Vite con componentes modulares (`App`, `ListaNotas`, `TarjetaNota`), consumo de la API REST mediante `fetch`, `useState` y `useEffect`, `Dockerfile` y `nginx.conf` con proxy inverso `/api/` hacia el backend.
+- `safenotes-api extraido/`: Backend en Spring Boot (Java 27) que expone los endpoints en `/api/notas` con manejo de CORS, operaciones CRUD y su `Dockerfile`.
+- `evidencia-interfaz-inicial/`: Evidencia de la interfaz estática inicial (HTML, CSS y JavaScript con almacenamiento local en el navegador), separada para mantener el historial sin mezclarla con la versión actual.
+- `script_safe_notes.sql` y `DIAGRAMA NOTAS DE SEGURIDAD FINALES.PNG`: Script SQL y diagrama del modelo/seguridad del proyecto.
+- `docker-compose.yml`: Orquestación de los servicios de base de datos (`safenotes-db`), backend (`safenotes-backend`) y frontend (`safenotes-frontend`).
 
-Avances implementados:
+## Despliegue con Docker Compose
 
-* Conexión del frontend en React con la API REST de Spring Boot (`/api/notas`) vía HTTP y configuración CORS.
-* Creación de notas mediante formulario controlado (`texto`, `categoria`, `importante` con `POST`).
-* Consulta de notas, búsqueda en tiempo real y filtro por categoría o notas importantes (`GET`).
-* Edición de notas existentes desde la interfaz (`PUT`).
-* Eliminación de registros (`DELETE`).
-* Interfaz de dos columnas en tema oscuro.
+Desde la raíz del proyecto en PowerShell o terminal:
 
-Próximos pasos:
-
-* Completar la persistencia en base de datos relacional (MySQL / JPA) y grabar el video demostrativo del funcionamiento integrado.
+```bash
+docker compose up --build -d
