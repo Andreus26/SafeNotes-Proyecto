@@ -52,7 +52,7 @@ export default function TarjetaNota({
   return (
     <article className={esImportante ? "note-card is-important" : "note-card"}>
       <div className="note-top">
-        <span>{categoria}</span>
+        <span className="note-category">{categoria}</span>
         <span className="note-badge">
           {esImportante ? "Importante" : "Normal"}
         </span>
@@ -60,7 +60,7 @@ export default function TarjetaNota({
 
       {editando ? (
         <form onSubmit={manejarGuardarEdicion} className="edit-note-form">
-          <div className="form-field">
+          <div className="form-field compact-field">
             <label htmlFor={`cat-${idNota}`}>Categoría</label>
             <input
               id={`cat-${idNota}`}
@@ -70,7 +70,7 @@ export default function TarjetaNota({
             />
           </div>
 
-          <div className="form-field">
+          <div className="form-field compact-field">
             <label htmlFor={`txt-${idNota}`}>Texto</label>
             <textarea
               id={`txt-${idNota}`}
@@ -89,17 +89,17 @@ export default function TarjetaNota({
             Importante
           </label>
 
-          <div className="note-actions">
+          <div className="note-actions edit-actions">
             <button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-primary btn-sm"
               disabled={guardandoEdicion}
             >
               {guardandoEdicion ? "Guardando..." : "Guardar cambios"}
             </button>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-sm"
               onClick={cancelarEdicion}
               disabled={guardandoEdicion}
             >
@@ -114,27 +114,29 @@ export default function TarjetaNota({
           <div className="note-actions">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-sm"
               onClick={() => onAlternarImportante(idNota)}
             >
               {esImportante ? "Quitar importante" : "Marcar importante"}
             </button>
 
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setEditando(true)}
-            >
-              Editar
-            </button>
+            <div className="note-actions-right">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setEditando(true)}
+              >
+                Editar
+              </button>
 
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => onEliminarNota(idNota)}
-            >
-              Eliminar
-            </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => onEliminarNota(idNota)}
+              >
+                Eliminar
+              </button>
+            </div>
           </div>
         </>
       )}
