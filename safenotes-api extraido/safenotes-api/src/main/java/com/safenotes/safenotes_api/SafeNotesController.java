@@ -1,11 +1,8 @@
 package com.safenotes.safenotes_api;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -23,90 +20,76 @@ import org.springframework.web.bind.annotation.RestController;
 @CrossOrigin(origins = "*")
 public class SafeNotesController {
 
-    private final Map<Long, Map<String, Object>> notas = new ConcurrentHashMap<>();
-    private final AtomicLong secuenciaId = new AtomicLong(3);
+    private final NotaRepository notaRepository;
 
-    public SafeNotesController() {
-        notas.put(2L, crearMapaNota(2L, "Revisar apuntes de clase y organizar tareas de la semana", "Estudio", false));
-        notas.put(3L, crearMapaNota(3L, "Preparar entrega del proyecto Safe Note y respaldar cambios", "Trabajo", true));
-    }
-
-    private Map<String, Object> crearMapaNota(Long id, String texto, String categoria, boolean importante) {
-        Map<String, Object> nota = new HashMap<>();
-        nota.put("id", id);
-        nota.put("texto", texto);
-        nota.put("categoria", categoria);
-        nota.put("importante", importante);
-        return nota;
+    public SafeNotesController(NotaRepository notaRepository) {
+        this.notaRepository = notaRepository;
     }
 
     @GetMapping("/estado")
     public Map<String, String> estado() {
         Map<String, String> respuesta = new HashMap<>();
         respuesta.put("proyecto", "Safe Notes");
-        respuesta.put("estado", "API REST activa y conectada a MySQL");
+        respuesta.put("estado", "API REST activa y persistiendo en MySQL con JPA");
         return respuesta;
     }
 
     @GetMapping("/notas")
-    public List<Map<String, Object>> listarNotas() {
-        return new ArrayList<>(notas.values());
+    public List<Nota> listarNotas() {
+        return notaRepository.findAll();
     }
 
     @GetMapping("/notas/{id}")
     public ResponseEntity<Object> obtenerNotaPorId(@PathVariable Long id) {
-        Map<String, Object> nota = notas.get(id);
-        if (nota == null) {
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "No existe una nota con el id " + id);
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-        }
-        return ResponseEntity.ok(nota);
+        return notaRepository.findById(id)
+                .<ResponseEntity<Object>>map(ResponseEntity::ok)
+                .orElseGet(() -> {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "No existe una nota con el id " + id);
+                    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+                });
     }
 
     @PostMapping("/notas")
-    public ResponseEntity<Object> crearNota(@RequestBody Map<String, Object> body) {
-        Long nuevoId = secuenciaId.incrementAndGet();
-        String texto = body.get("texto") != null ? body.get("texto").toString() : "";
-        String categoria = body.get("categoria") != null ? body.get("categoria").toString() : "General";
-
-        Object valImportante = body.get("importante");
-        boolean importante = (valImportante instanceof Boolean) ? (Boolean) valImportante : false;
-
-        Map<String, Object> creada = crearMapaNota(nuevoId, texto, categoria, importante);
-        notas.put(nuevoId, creada);
-        return ResponseEntity.status(HttpStatus.CREATED).body(creada);
+    public ResponseEntity<Nota> crearNota(@RequestBody Nota body) {
+        Nota nueva = new Nota(
+                body.getTexto() != null ? body.getTexto() : "",
+                body.getCategoria() != null ? body.getCategoria() : "General",
+                body.isImportante()
+        );
+        Nota guardada = notaRepository.save(nueva);
+        return ResponseEntity.status(HttpStatus.CREATED).body(guardada);
     }
 
     @PutMapping("/notas/{id}")
-    public ResponseEntity<Object> actualizarNota(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        Map<String, Object> existente = notas.get(id);
-        if (existente == null) {
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "No existe una nota con el id " + id);
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-        }
-
-        if (body.containsKey("texto") && body.get("texto") != null) {
-            existente.put("texto", body.get("texto").toString());
-        }
-        if (body.containsKey("categoria") && body.get("categoria") != null) {
-            existente.put("categoria", body.get("categoria").toString());
-        }
-        if (body.containsKey("importante") && body.get("importante") instanceof Boolean) {
-            existente.put("importante", (Boolean) body.get("importante"));
-        }
-
-        return ResponseEntity.ok(existente);
+    public ResponseEntity<Object> actualizarNota(@PathVariable Long id, @RequestBody Nota body) {
+        return notaRepository.findById(id)
+                .<ResponseEntity<Object>>map(existente -> {
+                    if (body.getTexto() != null) {
+                        existente.setTexto(body.getTexto());
+                    }
+                    if (body.getCategoria() != null) {
+                        existente.setCategoria(body.getCategoria());
+                    }
+                    existente.setImportante(body.isImportante());
+                    Nota actualizada = notaRepository.save(existente);
+                    return ResponseEntity.ok(actualizada);
+                })
+                .orElseGet(() -> {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "No existe una nota con el id " + id);
+                    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+                });
     }
 
-    @DeleteMapping("/notas/{id}")
+  @DeleteMapping("/notas/{id}")
     public ResponseEntity<Object> eliminarNota(@PathVariable Long id) {
-        if (notas.remove(id) == null) {
+        if (!notaRepository.existsById(id)) {
             Map<String, String> error = new HashMap<>();
             error.put("error", "No existe una nota con el id " + id);
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
         }
+        notaRepository.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }
